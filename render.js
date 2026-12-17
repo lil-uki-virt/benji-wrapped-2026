@@ -30,7 +30,7 @@ export const renderSlide = s => {
 };
 
 export const renderAll = ({ name, year, slides, outro }) => [
-  `<section class="slide intro"><p class="kicker">${esc(year)} Wrapped</p><h1>${esc(name)}</h1><p class="hint">scroll ↓</p></section>`,
+  `<section class="slide intro"><p class="kicker">${esc(year)} in review</p><h1>${esc(name)}&#39;s Big Year</h1><p class="hint">scroll ↓</p></section>`,
   ...slides.map(renderSlide),
   `<section class="slide outro"><h2>That was ${esc(year)}.</h2><p>See you in ${esc(Number(year) + 1)}, ${esc(name)}.</p>${outro?.length ? photos({ media: outro }, `${name} in ${year}`) : ''}</section>`,
 ].join('\n');

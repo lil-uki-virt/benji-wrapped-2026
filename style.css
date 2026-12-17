@@ -23,6 +23,7 @@ body { margin: 0; font-family: ui-rounded, "Nunito", system-ui, sans-serif; back
 h1, h2, .big { font-weight: 900; letter-spacing: -.03em; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(4.5rem, 24vw, 12rem); line-height: .95; text-shadow: .06em .06em 0 var(--pop); }
 h2 { font-size: clamp(2.3rem, 9vw, 5rem); line-height: 1; max-width: 14ch; margin-inline: auto; text-shadow: .06em .06em 0 var(--pop); }
+.intro h1 { font-size: clamp(3.2rem, 14vw, 8rem); max-width: 9ch; }
 .big { font-size: clamp(7rem, 34vw, 15rem); line-height: .9; text-shadow: .05em .05em 0 var(--pop); }
 .label { font-size: clamp(1.4rem, 4.5vw, 2.2rem); font-weight: 700; max-width: 22ch; margin: .75rem auto 0; text-wrap: balance; }
 .kicker { display: table; margin: 0 auto 1rem; padding: .5em 1.1em; border-radius: 999px; background: var(--ink); color: var(--bg); text-transform: uppercase; letter-spacing: .18em; font-size: .85rem; font-weight: 800; rotate: -2deg; }
