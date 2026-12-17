@@ -2,8 +2,8 @@ import { deriveKey, decrypt } from './crypt.js';
 
 const b64 = bytes => btoa(String.fromCharCode(...bytes));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const get = async f => {
-  const r = await fetch(f);
+const get = async (f, init) => {
+  const r = await fetch(f, init);
   if (!r.ok) throw new Error(`${f}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());
 };
@@ -34,25 +34,40 @@ async function remembered(sealed) {
 
 // Published builds have meta.json and encrypted content; the source tree has neither and loads plain.
 export async function load(app) {
-  const res = await fetch('meta.json');
-  if (res.status === 404) return { data: await (await fetch('data.json')).json(), files: null };
-  const meta = await res.json(), sealed = await get('data.enc');
+  const res = await fetch('meta.json', { cache: 'no-cache' });
+  if (res.status === 404) return { data: await (await fetch('data.json')).json() };
+  const meta = await res.json(), sealed = await get('data.enc', { cache: 'no-cache' });
   const { key, manifest } = await remembered(sealed) ?? await ask(app, meta, sealed);
   localStorage.setItem('key', b64(new Uint8Array(await crypto.subtle.exportKey('raw', key))));
   localStorage.removeItem('unlocked');
-  const files = Object.fromEntries(await Promise.all(Object.entries(manifest.files).map(async ([path, { file, type }]) =>
-    [path, URL.createObjectURL(new Blob([await decrypt(key, await get(file))], { type }))])));
-  return { data: manifest.data, files };
+  const urlFor = async path => {
+    const { file, type } = manifest.files[path];
+    return URL.createObjectURL(new Blob([await decrypt(key, await get(file))], { type }));
+  };
+  return { data: manifest.data, urlFor };
+}
+
+// One at a time, so the first slides get all the bandwidth.
+export async function fillIn(els, urlFor, onReady, onError) {
+  for (const el of els) {
+    try {
+      el.src = await urlFor(el.dataset.src);
+      onReady(el);
+    } catch (e) {
+      onError(e);
+    }
+  }
 }
 
 // Parses inertly so the browser never requests the plain paths; data-src keeps the name for CSS.
-export function mount(app, html, files) {
-  if (!files) return void (app.innerHTML = html);
+export function mount(app, html, encrypted) {
+  if (!encrypted) return void (app.innerHTML = html);
   const t = document.createElement('template');
   t.innerHTML = html;
   for (const el of t.content.querySelectorAll('[src]')) {
     el.dataset.src = el.getAttribute('src');
-    el.setAttribute('src', files[el.dataset.src]);
+    el.removeAttribute('src');
+    el.removeAttribute('loading');
   }
   app.replaceChildren(document.importNode(t.content, true));
 }
