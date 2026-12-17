@@ -1,5 +1,8 @@
 import { deriveKey, decrypt } from './crypt.js';
 
+// All years share one origin, so the remembered key is per folder.
+export const keyName = href => `key:${new URL('.', href).pathname}`;
+
 const b64 = bytes => btoa(String.fromCharCode(...bytes));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const get = async (f, init) => {
@@ -27,7 +30,7 @@ function ask(app, meta, sealed) {
 
 async function remembered(sealed) {
   try {
-    const key = await crypto.subtle.importKey('raw', unb64(localStorage.getItem('key')), 'AES-GCM', true, ['decrypt']);
+    const key = await crypto.subtle.importKey('raw', unb64(localStorage.getItem(keyName(location.href))), 'AES-GCM', true, ['decrypt']);
     return { key, manifest: await open(key, sealed) };
   } catch { return null; }
 }
@@ -38,8 +41,8 @@ export async function load(app) {
   if (res.status === 404) return { data: await (await fetch('data.json')).json() };
   const meta = await res.json(), sealed = await get('data.enc', { cache: 'no-cache' });
   const { key, manifest } = await remembered(sealed) ?? await ask(app, meta, sealed);
-  localStorage.setItem('key', b64(new Uint8Array(await crypto.subtle.exportKey('raw', key))));
-  localStorage.removeItem('unlocked');
+  localStorage.setItem(keyName(location.href), b64(new Uint8Array(await crypto.subtle.exportKey('raw', key))));
+  localStorage.removeItem('key');
   const urlFor = async path => {
     const { file, type } = manifest.files[path];
     return URL.createObjectURL(new Blob([await decrypt(key, await get(file))], { type }));
